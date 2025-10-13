@@ -36,6 +36,9 @@ pub(crate) struct HyperlinkInfo {
     pub display: String,      // 显示文本（可选）
 }
 
+/// 提取结果类型别名
+type ExtractResult = Result<(String, Vec<String>, Vec<HyperlinkInfo>), Box<dyn std::error::Error>>;
+
 /// 从 sheet XML 中提取并移除 mergeCells 和 hyperlinks 标签
 /// 
 /// 这个函数会：
@@ -47,7 +50,7 @@ pub(crate) struct HyperlinkInfo {
 /// 需要在渲染过程中通过 helper 动态添加偏移后的范围
 pub(crate) fn extract_and_remove_merge_cells_and_hyperlinks(
     sheet_xml: &str
-) -> Result<(String, Vec<String>, Vec<HyperlinkInfo>), Box<dyn std::error::Error>> {
+) -> ExtractResult {
     let mut merge_refs = Vec::new();
     let mut hyperlinks = Vec::new();
     let mut result_xml = sheet_xml.to_string();
@@ -178,7 +181,7 @@ pub(crate) fn extract_and_remove_merge_cells_and_hyperlinks(
 /// 通过查找单元格的 sharedString 索引，然后在对应的 shared_strings[index] 前面插入 helper
 pub(crate) fn inject_helpers_into_shared_strings(
     xml_content: &str,
-    shared_strings: &mut Vec<String>,
+    shared_strings: &mut [String],
     merge_refs: &[String],
     hyperlinks: &[HyperlinkInfo],
 ) -> Result<(), Box<dyn std::error::Error>> {
@@ -198,11 +201,11 @@ pub(crate) fn inject_helpers_into_shared_strings(
                 let cell_section = &xml_content[cell_start..];
                 
                 // 查找 <v> 标签中的索引值
-                if let Some(v_start) = cell_section.find("<v>") {
-                    if let Some(v_end) = cell_section[v_start + 3..].find("</v>") {
+                if let Some(v_start) = cell_section.find("<v>")
+                    && let Some(v_end) = cell_section[v_start + 3..].find("</v>") {
                         let index_str = &cell_section[v_start + 3..v_start + 3 + v_end];
-                        if let Ok(index) = index_str.parse::<usize>() {
-                            if index < shared_strings.len() {
+                        if let Ok(index) = index_str.parse::<usize>()
+                            && index < shared_strings.len() {
                                 // 构造 helper 调用
                                 let helper_call = format!(
                                     "{{{{mergeCell (concat (_cr) \":\" (_cr \"{}\" {}))}}}}",
@@ -218,9 +221,7 @@ pub(crate) fn inject_helpers_into_shared_strings(
                                     shared_strings[index] = modified;
                                 }
                             }
-                        }
                     }
-                }
             }
         }
     }
@@ -233,11 +234,11 @@ pub(crate) fn inject_helpers_into_shared_strings(
             let cell_section = &xml_content[cell_start..];
             
             // 查找 <v> 标签中的索引值
-            if let Some(v_start) = cell_section.find("<v>") {
-                if let Some(v_end) = cell_section[v_start + 3..].find("</v>") {
+            if let Some(v_start) = cell_section.find("<v>")
+                && let Some(v_end) = cell_section[v_start + 3..].find("</v>") {
                     let index_str = &cell_section[v_start + 3..v_start + 3 + v_end];
-                    if let Ok(index) = index_str.parse::<usize>() {
-                        if index < shared_strings.len() {
+                    if let Ok(index) = index_str.parse::<usize>()
+                        && index < shared_strings.len() {
                             // 构造 helper 调用
                             let helper_call = if link.display.is_empty() {
                                 format!("{{{{hyperlink (_cr) \"{}\" \"\"}}}}", link.location)
@@ -254,9 +255,7 @@ pub(crate) fn inject_helpers_into_shared_strings(
                                 shared_strings[index] = modified;
                             }
                         }
-                    }
                 }
-            }
         }
     }
     
@@ -1388,8 +1387,8 @@ pub(crate) fn post_process_xml(
                         hyperlinks_inserted = true;
                         
                         // 先插入 hyperlinks（如果有）
-                        if let Some(links) = hyperlinks {
-                            if !links.is_empty() {
+                        if let Some(links) = hyperlinks
+                            && !links.is_empty() {
                                 use uuid::Uuid;
                                 
                                 // 生成 hyperlinks XML
@@ -1421,7 +1420,6 @@ pub(crate) fn post_process_xml(
                                 );
                                 writer.get_mut().write_all(hyperlinks_tag.as_bytes())?;
                             }
-                        }
                     }
                     
                     writer.write_event(Event::Start(e.clone()))?;
@@ -1472,8 +1470,8 @@ pub(crate) fn post_process_xml(
                         writer.write_event(Event::End(e.clone()))?;
                         
                         // 如果有合并单元格信息，插入 mergeCells 标签
-                        if let Some(refs) = merge_cells {
-                            if !refs.is_empty() {
+                        if let Some(refs) = merge_cells
+                            && !refs.is_empty() {
                                 // 去重处理
                                 let mut unique_refs: Vec<String> = refs.to_vec();
                                 unique_refs.sort();
@@ -1492,7 +1490,6 @@ pub(crate) fn post_process_xml(
                                 // 写入 mergeCells
                                 writer.get_mut().write_all(merge_cells_xml.as_bytes())?;
                             }
-                        }
                     } else {
                         writer.write_event(Event::End(e.clone()))?;
                     }
@@ -1521,8 +1518,8 @@ pub(crate) fn post_process_xml(
                         hyperlinks_inserted = true;
                         
                         // 先插入 hyperlinks（如果有）
-                        if let Some(links) = hyperlinks {
-                            if !links.is_empty() {
+                        if let Some(links) = hyperlinks
+                            && !links.is_empty() {
                                 use uuid::Uuid;
                                 
                                 // 生成 hyperlinks XML
@@ -1554,7 +1551,6 @@ pub(crate) fn post_process_xml(
                                 );
                                 writer.get_mut().write_all(hyperlinks_tag.as_bytes())?;
                             }
-                        }
                     }
                     
                     writer.write_event(Event::Empty(e.clone()))?;
@@ -1728,8 +1724,8 @@ fn extract_text_from_is(cell_content: &str, to_number_key: &str) -> Result<Strin
     // 我们需要找到 <is> 标签并提取其中的文本
     
     // 首先尝试找到 <is> 标签的位置
-    if let Some(is_start) = cell_content.find("<is") {
-        if let Some(is_end) = cell_content[is_start..].find("</is>") {
+    if let Some(is_start) = cell_content.find("<is")
+        && let Some(is_end) = cell_content[is_start..].find("</is>") {
             // 提取 <is>...</is> 部分
             let is_content = &cell_content[is_start..is_start + is_end + 5]; // +5 for "</is>"
             
@@ -1773,7 +1769,6 @@ fn extract_text_from_is(cell_content: &str, to_number_key: &str) -> Result<Strin
             let result = result.replace(to_number_key, "");
             return Ok(result);
         }
-    }
     
     // 如果没有找到 <is> 标签，尝试简单方法
     extract_text_simple(cell_content, to_number_key)
@@ -1947,8 +1942,8 @@ fn process_formula_cells(row_content: &str, to_formula_key: &str) -> Result<Stri
 /// 可能来自 <is><t>标记公式</t></is> 或 <f>标记公式</f> 标签
 fn extract_formula_from_cell(cell_content: &str, to_formula_key: &str) -> Result<String, Box<dyn std::error::Error>> {
     // 首先尝试从 <is> 标签提取（类似数字的处理）
-    if let Some(is_start) = cell_content.find("<is") {
-        if let Some(is_end) = cell_content[is_start..].find("</is>") {
+    if let Some(is_start) = cell_content.find("<is")
+        && let Some(is_end) = cell_content[is_start..].find("</is>") {
             let is_content = &cell_content[is_start..is_start + is_end + 5];
             
             let mut reader = Reader::from_str(is_content);
@@ -1988,16 +1983,14 @@ fn extract_formula_from_cell(cell_content: &str, to_formula_key: &str) -> Result
             let result = result.replace(to_formula_key, "");
             return Ok(result);
         }
-    }
     
     // 尝试从 <f> 标签提取
-    if let Some(f_start) = cell_content.find("<f>") {
-        if let Some(f_end) = cell_content[f_start + 3..].find("</f>") {
+    if let Some(f_start) = cell_content.find("<f>")
+        && let Some(f_end) = cell_content[f_start + 3..].find("</f>") {
             let formula = &cell_content[f_start + 3..f_start + 3 + f_end];
             let formula = formula.replace(to_formula_key, "");
             return Ok(formula);
         }
-    }
     
     // 备用简单方法
     extract_formula_simple(cell_content, to_formula_key)
@@ -2008,11 +2001,10 @@ fn extract_formula_simple(content: &str, to_formula_key: &str) -> Result<String,
     let mut result = String::new();
     
     // 首先尝试从 <f> 标签提取
-    if let Some(f_start) = content.find("<f>") {
-        if let Some(f_end) = content[f_start + 3..].find("</f>") {
+    if let Some(f_start) = content.find("<f>")
+        && let Some(f_end) = content[f_start + 3..].find("</f>") {
             result = content[f_start + 3..f_start + 3 + f_end].to_string();
         }
-    }
     
     // 如果没有找到，从 <t> 标签提取
     if result.is_empty() {

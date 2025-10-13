@@ -4,7 +4,7 @@
   "type": "module",
   "description": "Test JSR package",
   "imports": {
-    "xlsx-handlebars": "jsr:@sail/xlsx-handlebars@0.2.0"
+    "xlsx-handlebars": "jsr:@sail/xlsx-handlebars@0.2.1"
   },
   "scripts": {
     "test": "deno run --allow-net --allow-read test.ts"

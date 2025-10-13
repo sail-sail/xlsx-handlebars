@@ -4,7 +4,7 @@
 [![Documentation](https://docs.rs/xlsx-handlebars/badge.svg)](https://docs.rs/xlsx-handlebars)
 [![License](https://img.shields.io/crates/l/xlsx-handlebars.svg)](https://github.com/sail-sail/xlsx-handlebars#license)
 
-| 中文文档 | [English](README.md) | [Demo](https://sail-sail.github.io/xlsx-handlebars-demo/)  
+中文文档 | [English](README.md) | [在线演示](https://sail-sail.github.io/xlsx-handlebars-demo/)  
 
 一个用于处理 XLSX 文件 Handlebars 模板的 Rust 库，支持多平台使用：
 - 🦀 Rust 原生
@@ -24,7 +24,6 @@
 - ✅ **跨平台**：Rust 原生 + WASM 支持多种运行时
 - ✅ **TypeScript**：完整的类型定义和智能提示
 - ✅ **零依赖**：WASM 二进制文件，无外部依赖
-- ✅ **错误处理**：详细的错误信息和类型安全的错误处理
 
 ## 安装
 
@@ -43,7 +42,7 @@ npm install xlsx-handlebars
 ### Deno
 
 ```typescript
-import { render_template, init } from "jsr:@sail/xlsx-handlebars";
+import init, { render_template } from "jsr:@sail/xlsx-handlebars";
 ```
 
 ## 使用示例
@@ -655,32 +654,6 @@ node serve.js
 
 xlsx-handlebars 提供了一系列实用工具函数，帮助你更高效地处理 Excel 相关操作。
 
-### 获取图片尺寸
-
-从原始图片数据中检测图片尺寸，无需依赖完整的图片处理库。
-
-```rust
-use xlsx_handlebars::get_image_dimensions;
-
-// 读取图片文件
-let image_data = std::fs::read("logo.png")?;
-
-// 获取尺寸
-if let Some((width, height)) = get_image_dimensions(&image_data) {
-    println!("图片尺寸: {}x{}", width, height);
-} else {
-    println!("不支持的图片格式");
-}
-```
-
-**支持的格式**：
-- PNG
-- JPEG
-- WebP (VP8, VP8L, VP8X)
-- BMP
-- TIFF (II/MM 字节序)
-- GIF (87a/89a)
-
 ### Excel 列名转换
 
 在 Excel 中进行列名和列索引之间的转换。
@@ -757,23 +730,6 @@ if (timestamp !== null) {
 **常见使用场景**：
 
 ```rust
-// 在模板中使用前验证图片尺寸
-let image_data = std::fs::read("photo.jpg")?;
-match get_image_dimensions(&image_data) {
-    Some((w, h)) if w <= 1000 && h <= 1000 => {
-        println!("有效图片: {}x{}", w, h);
-        // 继续进行模板渲染
-    }
-    Some((w, h)) => {
-        eprintln!("图片过大: {}x{} (最大 1000x1000)", w, h);
-    }
-    None => {
-        eprintln!("不支持的图片格式");
-    }
-}
-```
-
-```rust
 // 动态生成单元格引用
 let start_col = "B";
 let num_cols = 5;
@@ -800,19 +756,7 @@ let data = json!({
 });
 ```
 
-```rust
-// 批量处理图片
-for file in &["logo.png", "banner.jpg", "icon.gif"] {
-    let data = std::fs::read(file)?;
-    match get_image_dimensions(&data) {
-        Some((w, h)) => println!("{}: {}x{}", file, w, h),
-        None => eprintln!("{}: 不支持的格式", file),
-    }
-}
-```
-
 这些工具函数帮助你：
-- ✅ 在插入前验证图片尺寸
 - ✅ 动态生成单元格引用和公式
 - ✅ 处理 Excel 日期格式
 - ✅ 避免加载笨重的外部库

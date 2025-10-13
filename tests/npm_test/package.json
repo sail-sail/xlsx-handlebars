@@ -11,6 +11,6 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
-    "xlsx-handlebars": "0.2.0"
+    "xlsx-handlebars": "0.2.1"
   }
 }

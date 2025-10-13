@@ -4,7 +4,7 @@
 [![Documentation](https://docs.rs/xlsx-handlebars/badge.svg)](https://docs.rs/xlsx-handlebars)
 [![License](https://img.shields.io/crates/l/xlsx-handlebars.svg)](https://github.com/sail-sail/xlsx-handlebars#license)
 
-English | [中文文档](README_CN.md)
+English | [中文文档](README_CN.md) | [Demo](https://sail-sail.github.io/xlsx-handlebars-demo/) 
 
 A Rust library for processing XLSX files with Handlebars templates, supporting multiple platforms:
 - 🦀 Rust Native
@@ -24,7 +24,6 @@ A Rust library for processing XLSX files with Handlebars templates, supporting m
 - ✅ **Cross-Platform**: Rust native + WASM support for multiple runtimes
 - ✅ **TypeScript**: Complete type definitions and IntelliSense
 - ✅ **Zero Dependencies**: WASM binary with no external dependencies
-- ✅ **Error Handling**: Detailed error messages and type-safe error handling
 
 ## Installation
 
@@ -653,82 +652,115 @@ node serve.js
 
 ## Utility Functions
 
-### Get Image Dimensions
+xlsx-handlebars provides a set of utility functions to help you work more efficiently with Excel operations.
 
-The library provides a utility function to detect image dimensions from raw image data without needing a full image processing library.
+### Excel Column Name Conversion
+
+Convert between Excel column names and column indices.
 
 ```rust
-use xlsx_handlebars::get_image_dimensions;
+use xlsx_handlebars::{to_column_name, to_column_index};
 
-// Read image file
-let image_data = std::fs::read("logo.png")?;
+// Column name increment
+assert_eq!(to_column_name("A", 0), "A");
+assert_eq!(to_column_name("A", 1), "B");
+assert_eq!(to_column_name("Z", 1), "AA");
+assert_eq!(to_column_name("AA", 1), "AB");
 
-// Get dimensions
-if let Some((width, height)) = get_image_dimensions(&image_data) {
-    println!("Image size: {}x{}", width, height);
-} else {
-    println!("Unsupported image format");
+// Column name to index (1-based)
+assert_eq!(to_column_index("A"), 1);
+assert_eq!(to_column_index("Z"), 26);
+assert_eq!(to_column_index("AA"), 27);
+assert_eq!(to_column_index("BA"), 53);
+```
+
+**JavaScript/TypeScript Example**:
+
+```javascript
+import { wasm_to_column_name, wasm_to_column_index } from 'xlsx-handlebars';
+
+// Column name increment
+console.log(wasm_to_column_name("A", 1));  // "B"
+console.log(wasm_to_column_name("Z", 1));  // "AA"
+
+// Column name to index
+console.log(wasm_to_column_index("AA"));   // 27
+console.log(wasm_to_column_index("BA"));   // 53
+```
+
+### Excel Date Conversion
+
+Convert between Unix timestamps and Excel date serial numbers. Excel uses serial numbers starting from 1900-01-01 to represent dates.
+
+```rust
+use xlsx_handlebars::{timestamp_to_excel_date, excel_date_to_timestamp};
+
+// Timestamp to Excel date
+let timestamp = 1704067200000i64;  // 2024-01-01 00:00:00 UTC
+let excel_date = timestamp_to_excel_date(timestamp);
+println!("Excel date serial number: {}", excel_date);  // 45294.0
+
+// Excel date to timestamp
+if let Some(ts) = excel_date_to_timestamp(45294.0) {
+    println!("Timestamp: {}", ts);  // 1704067200000
 }
 ```
 
-**Supported Formats**:
-- PNG
-- JPEG
-- WebP (VP8, VP8L, VP8X)
-- BMP
-- TIFF (II/MM byte order)
-- GIF (87a/89a)
+**JavaScript/TypeScript Example**:
+
+```javascript
+import { 
+    wasm_timestamp_to_excel_date, 
+    wasm_excel_date_to_timestamp 
+} from 'xlsx-handlebars';
+
+// Date to Excel serial number
+const date = new Date('2024-01-01T00:00:00Z');
+const excelDate = wasm_timestamp_to_excel_date(date.getTime());
+console.log('Excel date:', excelDate);  // 45294.0
+
+// Excel serial number to date
+const timestamp = wasm_excel_date_to_timestamp(45294.0);
+if (timestamp !== null) {
+    const convertedDate = new Date(timestamp);
+    console.log('Date:', convertedDate.toISOString());
+}
+```
 
 **Common Use Cases**:
 
 ```rust
-// Validate image size before using in template
-let image_data = std::fs::read("photo.jpg")?;
-match get_image_dimensions(&image_data) {
-    Some((w, h)) if w <= 1000 && h <= 1000 => {
-        println!("Valid image: {}x{}", w, h);
-        // Proceed with template rendering
-    }
-    Some((w, h)) => {
-        eprintln!("Image too large: {}x{} (max 1000x1000)", w, h);
-    }
-    None => {
-        eprintln!("Unsupported image format");
-    }
+// Dynamically generate cell references
+let start_col = "B";
+let num_cols = 5;
+for i in 0..num_cols {
+    let col_name = to_column_name(start_col, i);
+    let col_index = to_column_index(&col_name);
+    println!("Column {}: name={}, index={}", i, col_name, col_index);
 }
 ```
 
 ```rust
-// Calculate scaled dimensions
-let photo = std::fs::read("photo.jpg")?;
-if let Some((w, h)) = get_image_dimensions(&photo) {
-    let max_size = 300;
-    let (scaled_w, scaled_h) = if w > h {
-        (max_size, (h * max_size) / w)
-    } else {
-        ((w * max_size) / h, max_size)
-    };
-    
-    println!("Scaling from {}x{} to {}x{}", w, h, scaled_w, scaled_h);
-}
-```
+// Include dates in template data
+use serde_json::json;
 
-```rust
-// Batch process images
-for file in &["logo.png", "banner.jpg", "icon.gif"] {
-    let data = std::fs::read(file)?;
-    match get_image_dimensions(&data) {
-        Some((w, h)) => println!("{}: {}x{}", file, w, h),
-        None => eprintln!("{}: unsupported format", file),
+let date_timestamp = 1704067200000i64;  // 2024-01-01
+let excel_date = timestamp_to_excel_date(date_timestamp);
+
+let data = json!({
+    "report_date": excel_date,
+    "employee": {
+        "name": "John Doe",
+        "hire_date": timestamp_to_excel_date(1609459200000i64)  // 2021-01-01
     }
-}
+});
 ```
 
-This lightweight utility helps you:
-- ✅ Validate image dimensions before insertion
-- ✅ Calculate proper scaling ratios
-- ✅ Avoid loading heavy image processing libraries
-- ✅ Support multiple formats with zero dependencies
+These utility functions help you:
+- ✅ Dynamically generate cell references and formulas
+- ✅ Handle Excel date formats
+- ✅ Avoid loading heavy external libraries
+- ✅ Support both Rust and JavaScript/TypeScript
 
 ## Technical Features
 
@@ -795,4 +827,4 @@ This project is licensed under the MIT License - see the [LICENSE-MIT](LICENSE-M
 
 
 ## Support this project with a donation via Alipay:
-![Support this project with a donation](https://ejsexcel.com/alipay.jpg)
+![Support this project with a donation](https://www.ejsexcel.com/alipay.jpg)

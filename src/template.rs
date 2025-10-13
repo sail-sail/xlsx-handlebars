@@ -280,8 +280,8 @@ pub fn render_template(
     
     // 处理第二个参数: 行号
     let r_num = if let Some(param) = h.param(1).and_then(|v| v.value().as_u64()) {
-      let r = param as u32 + *row_offset; // 行号需要加上偏移量
-      r
+      // 行号需要加上偏移量
+      param as u32 + *row_offset
     } else {
       *row_inline + *row_offset // 使用当前行号
     };
@@ -359,9 +359,7 @@ pub fn render_template(
       // 根据类型转换为字符串
       if value.is_string() {
         result.push_str(value.as_str().unwrap());
-      } else if value.is_number() {
-        result.push_str(&value.to_string());
-      } else if value.is_boolean() {
+      } else if value.is_number() || value.is_boolean() {
         result.push_str(&value.to_string());
       } else if value.is_null() {
         // null 不添加任何内容
@@ -441,15 +439,14 @@ pub fn render_template(
   // 注册 mergeCell helper - 用于收集需要合并的单元格范围
   // 用法: {{mergeCell "C4:D5"}} 或 {{mergeCell (concat (_c) (_r) ":" (toColumnName (_c) 3) (_r))}}
   handlebars.register_helper("mergeCell", Box::new(move |h: &handlebars::Helper, _: &Handlebars, _: &handlebars::Context, _: &mut handlebars::RenderContext, _out: &mut dyn handlebars::Output| -> handlebars::HelperResult {
-    if let Some(ref_value) = h.param(0) {
-      if let Some(ref_str) = ref_value.value().as_str() {
+    if let Some(ref_value) = h.param(0)
+      && let Some(ref_str) = ref_value.value().as_str() {
         // 简单验证格式：应该包含冒号分隔符
         if ref_str.contains(':') {
           let mut cells = merge_cells2.lock().unwrap();
           cells.push(ref_str.to_string());
         }
       }
-    }
     Ok(())
   }));
   
@@ -487,7 +484,7 @@ pub fn render_template(
       hyperlinks_by_sheet2
         .lock().unwrap()
         .entry(current_sheet)
-        .or_insert_with(Vec::new)
+        .or_default()
         .push(crate::utils::HyperlinkInfo {
           ref_cell,
           location: location.to_string(),
@@ -527,7 +524,7 @@ pub fn render_template(
       images_by_sheet2
         .lock().unwrap()
         .entry(current_sheet)
-        .or_insert_with(Vec::new)
+        .or_default()
         .push(ImageInfo {
           col,
           row,
@@ -1028,8 +1025,8 @@ fn delete_sheets(
       }
       
       // 删除整个 Relationship 节点
-      if let Some(node_start) = before.rfind("<Relationship ") {
-        if let Some(node_end) = workbook_rels_xml[rel_start..].find("/>") {
+      if let Some(node_start) = before.rfind("<Relationship ")
+        && let Some(node_end) = workbook_rels_xml[rel_start..].find("/>") {
           let full_end = rel_start + node_end + 2;
           // 删除节点，包括前后的空白
           let mut delete_start = node_start;
@@ -1050,7 +1047,6 @@ fn delete_sheets(
           
           workbook_rels_xml.replace_range(delete_start..delete_end, "");
         }
-      }
     }
     
     // 5.2 从 workbook.xml 中删除对应的 <sheet> 节点
