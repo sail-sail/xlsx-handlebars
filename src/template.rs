@@ -120,8 +120,8 @@ pub fn render_template(
   let sheet_name = Arc::new(Mutex::new(String::new()));
   let sheet_name2 = Arc::clone(&sheet_name);
   
-  // 行号偏移量
-  let row_offset: Arc<Mutex<u32>> = Arc::new(Mutex::new(0));
+  // 行号偏移量（使用 i32 以支持负数偏移，例如删除行时）
+  let row_offset: Arc<Mutex<i32>> = Arc::new(Mutex::new(0));
   let row_offset2 = Arc::clone(&row_offset);
   let row_offset3 = Arc::clone(&row_offset);
   let row_offset4 = Arc::clone(&row_offset);
@@ -133,7 +133,7 @@ pub fn render_template(
   handlebars.register_helper("row_offset_plus", Box::new(move |h: &handlebars::Helper, _: &Handlebars, _: &handlebars::Context, _: &mut handlebars::RenderContext, _out: &mut dyn handlebars::Output| -> handlebars::HelperResult {
     if let Some(value) = h.param(0).and_then(|v| v.value().as_u64()) {
       let mut offset = row_offset2.lock().unwrap();
-      *offset += u32::try_from(value).unwrap();
+      *offset += i32::try_from(value).unwrap();
     }
     Ok(())
   }));
@@ -171,7 +171,7 @@ pub fn render_template(
   handlebars.register_helper("_r", Box::new(move |_h: &handlebars::Helper, _: &Handlebars, _: &handlebars::Context, _: &mut handlebars::RenderContext, out: &mut dyn handlebars::Output| -> handlebars::HelperResult {
     let row_inline = row_inline3.lock().unwrap();
     let row_offset = row_offset3.lock().unwrap();
-    let r = *row_inline + *row_offset;
+    let r = (*row_inline as i32 + *row_offset).max(1) as u32; // 确保行号至少为 1
     out.write(&r.to_string())?;
     Ok(())
   }));
@@ -281,9 +281,9 @@ pub fn render_template(
     // 处理第二个参数: 行号
     let r_num = if let Some(param) = h.param(1).and_then(|v| v.value().as_u64()) {
       // 行号需要加上偏移量
-      param as u32 + *row_offset
+      (param as i32 + *row_offset).max(1) as u32 // 确保行号至少为 1
     } else {
-      *row_inline + *row_offset // 使用当前行号
+      (*row_inline as i32 + *row_offset).max(1) as u32 // 使用当前行号
     };
     
     out.write(&format!("{c_str}{r_num}"))?;
@@ -298,9 +298,7 @@ pub fn render_template(
     // 减少行偏移量，因为这一行会被删除
     // 这样后续行号会自动减1，避免出现空白行
     let mut offset = row_offset_for_remove.lock().unwrap();
-    if *offset > 0 {
-      *offset -= 1;
-    }
+    *offset -= 1; // 直接减 1，允许负数
     out.write(REMOVE_ROW_KEY)?;
     Ok(())
   }));
@@ -510,7 +508,7 @@ pub fn render_template(
     
     // 获取当前单元格位置
     let col = *col_inline5.lock().unwrap() + *col_offset5.lock().unwrap();
-    let row = *row_inline5.lock().unwrap() + *row_offset5.lock().unwrap();
+    let row = (*row_inline5.lock().unwrap() as i32 + *row_offset5.lock().unwrap()).max(1) as u32; // 确保行号至少为 1
     
     // 获取当前 sheet 名称
     let current_sheet = sheet_name3.lock().unwrap().clone();

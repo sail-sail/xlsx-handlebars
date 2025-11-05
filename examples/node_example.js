@@ -112,18 +112,6 @@ async function nodeExample() {
         
     } catch (error) {
         console.error('❌ Error:', error.message || error);
-        
-        // Handle different types of errors
-        if (error.message && error.message.includes('Cannot resolve module')) {
-            console.log('\n💡 Tip: Please build the Node.js version of the WASM package first:');
-            console.log('   npm run build:npm');
-        } else if (error.message && error.message.includes('文件大小不足')) {
-            console.log('\n💡 Tip: The uploaded file is too small, not a valid XLSX file');
-        } else if (error.message && error.message.includes('无效的 ZIP 签名')) {
-            console.log('\n💡 Tip: The file is not a valid ZIP/XLSX format');
-        } else if (error.message && error.message.includes('缺少必需的 XLSX 文件')) {
-            console.log('\n💡 Tip: The file does not contain required XLSX components');
-        }
     }
 }
 

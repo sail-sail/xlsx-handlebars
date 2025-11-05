@@ -16,7 +16,7 @@ function getArrayU8FromWasm0(ptr, len) {
 
 function addToExternrefTable0(obj) {
     const idx = wasm.__externref_table_alloc();
-    wasm.__wbindgen_export_2.set(idx, obj);
+    wasm.__wbindgen_externrefs.set(idx, obj);
     return idx;
 }
 
@@ -48,6 +48,14 @@ function decodeText(ptr, len) {
 function getStringFromWasm0(ptr, len) {
     ptr = ptr >>> 0;
     return decodeText(ptr, len);
+}
+/**
+ * @param {number} excel_date
+ * @returns {bigint | undefined}
+ */
+export function wasm_excel_date_to_timestamp(excel_date) {
+    const ret = wasm.wasm_excel_date_to_timestamp(excel_date);
+    return ret[0] === 0 ? undefined : ret[1];
 }
 
 let WASM_VECTOR_LEN = 0;
@@ -112,7 +120,7 @@ function passStringToWasm0(arg, malloc, realloc) {
 }
 
 function takeFromExternrefTable0(idx) {
-    const value = wasm.__wbindgen_export_2.get(idx);
+    const value = wasm.__wbindgen_externrefs.get(idx);
     wasm.__externref_table_dealloc(idx);
     return value;
 }
@@ -131,6 +139,15 @@ export function render_template(zip_bytes, data_json) {
         throw takeFromExternrefTable0(ret[1]);
     }
     return takeFromExternrefTable0(ret[0]);
+}
+
+/**
+ * @param {bigint} timestamp_ms
+ * @returns {number}
+ */
+export function wasm_timestamp_to_excel_date(timestamp_ms) {
+    const ret = wasm.wasm_timestamp_to_excel_date(timestamp_ms);
+    return ret;
 }
 
 /**
@@ -162,24 +179,6 @@ export function wasm_to_column_index(col_name) {
     const len0 = WASM_VECTOR_LEN;
     const ret = wasm.wasm_to_column_index(ptr0, len0);
     return ret >>> 0;
-}
-
-/**
- * @param {bigint} timestamp_ms
- * @returns {number}
- */
-export function wasm_timestamp_to_excel_date(timestamp_ms) {
-    const ret = wasm.wasm_timestamp_to_excel_date(timestamp_ms);
-    return ret;
-}
-
-/**
- * @param {number} excel_date
- * @returns {bigint | undefined}
- */
-export function wasm_excel_date_to_timestamp(excel_date) {
-    const ret = wasm.wasm_excel_date_to_timestamp(excel_date);
-    return ret[0] === 0 ? undefined : ret[1];
 }
 
 const EXPECTED_RESPONSE_TYPES = new Set(['basic', 'cors', 'default']);
@@ -236,7 +235,7 @@ function __wbg_get_imports() {
         return ret;
     };
     imports.wbg.__wbindgen_init_externref_table = function() {
-        const table = wasm.__wbindgen_export_2;
+        const table = wasm.__wbindgen_externrefs;
         const offset = table.grow(4);
         table.set(0, undefined);
         table.set(offset + 0, undefined);
@@ -247,10 +246,6 @@ function __wbg_get_imports() {
     };
 
     return imports;
-}
-
-function __wbg_init_memory(imports, memory) {
-
 }
 
 function __wbg_finalize_init(instance, module) {
@@ -276,8 +271,6 @@ function initSync(module) {
     }
 
     const imports = __wbg_get_imports();
-
-    __wbg_init_memory(imports);
 
     if (!(module instanceof WebAssembly.Module)) {
         module = new WebAssembly.Module(module);
@@ -308,8 +301,6 @@ async function __wbg_init(module_or_path) {
     if (typeof module_or_path === 'string' || (typeof Request === 'function' && module_or_path instanceof Request) || (typeof URL === 'function' && module_or_path instanceof URL)) {
         module_or_path = fetch(module_or_path);
     }
-
-    __wbg_init_memory(imports);
 
     const { instance, module } = await __wbg_load(await module_or_path, imports);
 

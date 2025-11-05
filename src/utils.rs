@@ -554,7 +554,55 @@ pub(crate) fn merge_handlebars_in_xml(xml_content: String) -> Result<String, Box
                         writer.write_event(Event::Text(quick_xml::events::BytesText::from_escaped(&text_buffer)))?;
                         text_buffer.clear();
                     }
-                    writer.write_event(Event::Empty(e.clone()))?;
+                    
+                    let tag_name = e.name().as_ref().to_vec();
+                    
+                    // 特殊处理空的 <c> 标签（空白单元格）
+                    if tag_name == b"c" {
+                        // 从 c 标签的 r 属性中提取列号
+                        for attr in e.attributes().flatten() {
+                            let key = std::str::from_utf8(attr.key.as_ref()).unwrap_or("");
+                            if key == "r" {
+                                let value = std::str::from_utf8(&attr.value).unwrap_or("");
+                                // 从 E7 中提取列字母部分
+                                let r_char: String = value.chars().take_while(|c| c.is_alphabetic()).collect();
+                                current_col = to_column_index(&r_char);
+                                break;
+                            }
+                        }
+                        
+                        // 修改 each_block_stack 的最后一个元素的类型为 Col
+                        if let Some(last) = each_block_stack.last_mut()
+                            && last.each_type == EachType::None {
+                            last.each_type = EachType::Col;
+                        }
+                        
+                        // 创建新的空标签，用于修改属性
+                        let mut new_empty = e.borrow();
+                        new_empty.clear_attributes(); // 清除现有属性
+                        
+                        for attr in e.attributes() {
+                            let attr = attr?;
+                            let key = std::str::from_utf8(attr.key.as_ref())?;
+                            if key == "r" {
+                                // 更新 r 属性的列号
+                                let value = std::str::from_utf8(&attr.value)?;
+                                // 从 E7 中提取列字母部分
+                                let r_char: String = value.chars().take_while(|c| c.is_alphabetic()).collect();
+                                let col_inline = to_column_index(&r_char);
+                                let value = format!("{{{{set_col_inline {col_inline}}}}}{{{{_cr}}}}");
+                                new_empty.push_attribute((key.as_bytes(), value.as_bytes()));
+                            } else {
+                                // 保持其他属性不变
+                                new_empty.push_attribute((attr.key.as_ref(), attr.value.as_ref()));
+                            }
+                        }
+                        // 输出修改后的空标签
+                        writer.write_event(Event::Empty(new_empty))?;
+                    } else {
+                        // 其他空标签直接输出
+                        writer.write_event(Event::Empty(e.clone()))?;
+                    }
                 }
             }
             
