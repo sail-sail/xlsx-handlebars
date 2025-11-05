@@ -1,16 +1,16 @@
 {
   "version": "5",
   "specifiers": {
-    "jsr:@sail/xlsx-handlebars@0.2.1": "0.2.1"
+    "jsr:@sail/xlsx-handlebars@0.2.2": "0.2.2"
   },
   "jsr": {
-    "@sail/xlsx-handlebars@0.2.1": {
-      "integrity": "948c1ab8d6f0ba96ea9c002f9f123ccc9558b3079561b84b89bc00d64e8b7140"
+    "@sail/xlsx-handlebars@0.2.2": {
+      "integrity": "0168262082db86c1e999ab2f2bf15e9da319e8251cf899f463f763690b7f602b"
     }
   },
   "workspace": {
     "dependencies": [
-      "jsr:@sail/xlsx-handlebars@0.2.1"
+      "jsr:@sail/xlsx-handlebars@0.2.2"
     ]
   }
 }
